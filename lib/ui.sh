@@ -11,7 +11,7 @@ Usage:
   $SCRIPT_NAME fit-params <index|query|/path/to/model.gguf> [llama-fit-params args...]
   $SCRIPT_NAME fit-params -hf <repo-id>[:quant] [llama-fit-params args...]
   $SCRIPT_NAME check-updates
-  $SCRIPT_NAME update [--clean] <index|query|repo-id> [llama-server args...]
+  $SCRIPT_NAME update [--clean] <index|query|repo-id[:quant]> [llama-server args...]
   $SCRIPT_NAME install [target-link-path]
   $SCRIPT_NAME uninstall [target-link-path]
   $SCRIPT_NAME help
@@ -35,8 +35,9 @@ Commands:
                  not accept them.
   check-updates  Check cached Hugging Face repos for newer commits on the
                  default branch and report which models have updates.
-  update         Re-run llama-server -hf for a repo to fetch the latest version.
-                 Pass --clean to delete the old cached files first.
+  update         Re-run llama-server -hf for a cached model to fetch the latest
+                 version of the same file.
+                 Pass --clean to delete its old cached versions first.
   install        Create a symlink to this script after confirming the target path.
   uninstall      Remove the symlink created by install after confirming it points here.
   help           Show this help.

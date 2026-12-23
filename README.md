@@ -1,4 +1,4 @@
-# custom-llama-sh
+# easy-llama.cpp-wrapper
 
 Small helper script for `llama.cpp` (`llama-server`) for bash-compatible shells on macOS, Linux, and Windows.
 
@@ -13,7 +13,7 @@ Small helper script for `llama.cpp` (`llama-server`) for bash-compatible shells 
 - Auto-loads a sibling `mtp-*.gguf` draft model for `start` when one is found
 - Can preview and remove a cached model with a confirmation prompt
 - Checks cached Hugging Face repos for newer commits and reports available updates
-- Can clean old cached files before re-downloading a repo
+- Can clean old cached files before re-downloading a model
 
 Script: `./llama-models.sh`
 
@@ -163,7 +163,7 @@ When using `hf`, MTP is not enabled automatically. Hugging Face repositories do 
 necessarily provide a compatible `mtp-*.gguf` artifact, so pass `--model-draft`
 and the desired `--spec-type` explicitly when MTP is supported by the repository.
 
-`remove` prints the exact paths it will delete, then asks for confirmation before removing anything. The prompt defaults to `y/N`, so pressing Enter aborts the deletion.
+`remove` prints the exact paths it will delete, including the content in the cache's `blobs` folder unless another snapshot still uses it, and all parts of a split model. It then asks for confirmation before removing anything. The prompt defaults to `y/N`, so pressing Enter aborts the deletion.
 
 You can disable automatic `mmproj` loading with:
 
@@ -205,9 +205,9 @@ Check whether any cached repos have newer commits on their default branch:
 
 This prints each repo, its current cached commit, the latest remote commit, and the cached GGUF files for that repo. Different quantizations are listed separately.
 
-## Update a cached repo
+## Update a cached model
 
-To re-run `llama-server -hf` for a repo and fetch the latest version:
+To re-run `llama-server -hf` and fetch the latest version of a cached file:
 
 ```bash
 ./llama-models.sh update 1
@@ -215,16 +215,18 @@ To re-run `llama-server -hf` for a repo and fetch the latest version:
 ./llama-models.sh update unsloth/gemma-4-12B-it-qat-GGUF
 ```
 
+`update` keeps the quantization you have. If several files of a repo are cached, use an index or `<repo-id>:<QUANT>`.
+
 By default this does **not** delete your old cached files — it relies on the Hugging Face cache to add a new snapshot and reuse unchanged blobs.
 
-To delete the old cached files for that repo first, pass `--clean`:
+To delete the old cached versions of that file first, pass `--clean`:
 
 ```bash
 ./llama-models.sh update --clean 1
 ./llama-models.sh update --clean unsloth/gemma-4-12B-it-qat-GGUF
 ```
 
-The `--clean` mode lists the files it will remove and asks for confirmation before deleting anything.
+The `--clean` mode lists the files it will remove and asks for confirmation before deleting anything. Other quantizations of the repo stay.
 
 Extra `llama-server` args work with both forms:
 
@@ -265,6 +267,14 @@ You can also provide multiple terms (space-separated, order-independent):
 
 If no exact token match exists, the script can fall back to the unique best local match.
 Example: if only `Q4_K_M` is cached, querying `Q5_K_M gemma 4` will pick that `Q4_K_M` model.
+
+## Tests
+
+```bash
+./tests/run.sh
+```
+
+The tests use a temporary cache and never touch your models.
 
 ## Optional environment variables
 
