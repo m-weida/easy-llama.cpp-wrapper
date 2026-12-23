@@ -55,17 +55,27 @@ find_mmproj_for_model() {
   return 1
 }
 
+# llama-server also uses the attachments of a parent folder.
+has_models_in_subfolders() {
+  [[ -n "$(find "$1" -mindepth 2 \( -type f -o -type l \) \
+    \( -name '*.gguf' -o -name '*.GGUF' \) \
+    ! -iname '*mmproj*' \
+    ! -iname 'mtp-*.gguf' 2>/dev/null)" ]]
+}
+
 mmproj_is_shared() {
   local mmproj_path="$1"
   local model_path="$2"
-  local model_dir sibling_path sibling_mmproj_path
+  local model_dir model_file sibling_path sibling_mmproj_path
   local resolved_mmproj resolved_sibling_mmproj
 
   model_dir="$(dirname "$model_path")"
+  has_models_in_subfolders "$model_dir" && return 0
   resolved_mmproj="$(resolve_physical_path "$mmproj_path")"
+  model_file="$(model_file_from_path "$model_path")"
 
   while IFS= read -r sibling_path; do
-    if [[ "$sibling_path" == "$model_path" ]]; then
+    if [[ "$(model_file_from_path "$sibling_path")" == "$model_file" ]]; then
       continue
     fi
 
@@ -80,7 +90,8 @@ mmproj_is_shared() {
   done < <(
     find "$model_dir" -maxdepth 1 \( -type f -o -type l \) \
       \( -name '*.gguf' -o -name '*.GGUF' \) \
-      ! -iname '*mmproj*' 2>/dev/null | sort
+      ! -iname '*mmproj*' \
+      ! -iname 'mtp-*.gguf' 2>/dev/null | sort
   )
 
   return 1
@@ -142,14 +153,16 @@ find_mtp_for_model() {
 mtp_is_shared() {
   local mtp_path="$1"
   local model_path="$2"
-  local model_dir sibling_path sibling_mtp_path
+  local model_dir model_file sibling_path sibling_mtp_path
   local resolved_mtp resolved_sibling_mtp
 
   model_dir="$(dirname "$model_path")"
+  has_models_in_subfolders "$model_dir" && return 0
   resolved_mtp="$(resolve_physical_path "$mtp_path")"
+  model_file="$(model_file_from_path "$model_path")"
 
   while IFS= read -r sibling_path; do
-    if [[ "$sibling_path" == "$model_path" ]]; then
+    if [[ "$(model_file_from_path "$sibling_path")" == "$model_file" ]]; then
       continue
     fi
 
@@ -174,7 +187,23 @@ mtp_is_shared() {
 collect_removal_targets() {
   local model_path="$1"
   local -a targets=("$model_path")
-  local mmproj_path mtp_path
+  local mmproj_path mtp_path part
+
+  # An attachment has no attachments. It would find itself.
+  case "$(basename "$model_path" | tr '[:upper:]' '[:lower:]')" in
+    *mmproj*|mtp-*.gguf)
+      printf "%s\n" "$model_path"
+      collect_unused_blobs "$model_path"
+      return
+      ;;
+  esac
+
+  # The other parts of a split model are useless on their own.
+  for part in "$(dirname "$model_path")"/*-of-*; do
+    if [[ ( -e "$part" || -L "$part" ) && "${part##*/}" != "${model_path##*/}" && "$(model_file_from_path "$part")" == "$(model_file_from_path "$model_path")" ]]; then
+      targets+=("$part")
+    fi
+  done
 
   if mmproj_path="$(find_mmproj_for_model "$model_path")"; then
     if mmproj_is_shared "$mmproj_path" "$model_path"; then
@@ -193,4 +222,5 @@ collect_removal_targets() {
   fi
 
   printf "%s\n" "${targets[@]}"
+  collect_unused_blobs "${targets[@]}"
 }

@@ -92,7 +92,7 @@ has_mmproj_arg() {
 
   for arg in "$@"; do
     case "$arg" in
-      --mmproj|--mmproj=*|--mmproj-file|--mmproj-file=*)
+      -mm|--mmproj|--mmproj=*|--mmproj-file|--mmproj-file=*|-mmu|--mmproj-url|--mmproj-url=*|--no-mmproj|--no-mmproj-auto)
         return 0
         ;;
     esac
@@ -176,7 +176,7 @@ has_model_draft_arg() {
 
   for arg in "$@"; do
     case "$arg" in
-      --model-draft|--model-draft=*)
+      -md|--model-draft|--model-draft=*|--spec-draft-model|--spec-draft-model=*|-hfd|-hfrd|--hf-repo-draft|--hf-repo-draft=*|--spec-draft-hf|--spec-draft-hf=*)
         return 0
         ;;
     esac
@@ -211,6 +211,23 @@ has_spec_draft_n_max_arg() {
   done
 
   return 1
+}
+
+# Print the file that the caller passes with --hf-file, if any.
+hf_file_arg() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -hff|--hf-file)
+        printf "%s\n" "${2:-}"
+        return
+        ;;
+      --hf-file=*)
+        printf "%s\n" "${1#*=}"
+        return
+        ;;
+    esac
+    shift
+  done
 }
 
 default_tools_value() {

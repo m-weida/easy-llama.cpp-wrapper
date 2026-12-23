@@ -71,7 +71,7 @@ resolve_model() {
   fi
 
   if [[ "$input" =~ ^[0-9]+$ ]]; then
-    local idx=$((input - 1))
+    local idx=$((10#$input - 1))
     if (( idx < 0 || idx >= ${#MODELS[@]} )); then
       echo "Error: model index out of range: $input" >&2
       return 1
@@ -193,22 +193,13 @@ cmd_remove() {
   done < <(collect_removal_targets "$model_path")
 
   echo "Will remove the following path(s):"
-  for target in "${removal_targets[@]}"; do
-    echo "  - $target"
-  done
+  print_removal_targets "${removal_targets[@]}"
 
   if ! confirm "Proceed with deletion?"; then
     return 1
   fi
 
-  for target in "${removal_targets[@]}"; do
-    if [[ -e "$target" || -L "$target" ]]; then
-      rm -f -- "$target"
-      echo "Removed: $target"
-    else
-      echo "Skipped missing path: $target" >&2
-    fi
-  done
+  delete_targets "${removal_targets[@]}"
 }
 
 cmd_hf() {
